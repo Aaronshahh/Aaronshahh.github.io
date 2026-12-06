@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Media } from "@/components/Media";
 import type { PostMeta } from "@/lib/posts";
 
 export function FoodForThought({ posts }: { posts: PostMeta[] }) {
@@ -19,8 +20,7 @@ export function FoodForThought({ posts }: { posts: PostMeta[] }) {
           className="group block transition-transform duration-150 ease-out hover:-translate-y-1 focus-visible:-translate-y-1"
         >
           <div className="aspect-[4/3] overflow-hidden rounded-sm border border-ink/20 bg-paper">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Media
               src={p.food}
               alt={p.foodNote || `Meal served with “${p.title}”`}
               className="h-full w-full object-cover"

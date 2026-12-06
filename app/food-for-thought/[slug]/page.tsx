@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Media } from "@/components/Media";
 import { getPost, getPosts } from "@/lib/posts";
 
 export function generateStaticParams() {
@@ -46,8 +47,7 @@ export default async function EssayPage({
 
         <figure>
           <div className="aspect-[4/3] overflow-hidden rounded-sm border border-ink/20 bg-paper sm:aspect-[16/9]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Media
               src={post.food}
               alt={post.foodNote || `Meal served with “${post.title}”`}
               className="h-full w-full object-cover"

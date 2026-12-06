@@ -291,6 +291,8 @@ function Essays({ flash }: { flash: (m: string) => void }) {
   const uploadPhoto = async (f: File) => {
     const slug = essay?.slug || slugify(essay?.title ?? "");
     if (!essay || !slug) return flash("Set a title first, then add the photo.");
+    if (f.size > 60 * 1024 * 1024)
+      return flash("Keep files under 60MB — trim or compress the clip.");
     const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase();
     const path = `public/food/${slug}.${ext}`;
     setBusy(true);
@@ -369,16 +371,16 @@ function Essays({ flash }: { flash: (m: string) => void }) {
       />
       <div className="grid grid-cols-[1fr_auto] items-end gap-4">
         <Field
-          label="food photo path"
+          label="food photo / video path"
           value={essay.food}
           onChange={(v) => setEssay({ ...essay, food: v })}
           placeholder="/food/placeholder.svg"
         />
         <label className={`${btnCls} cursor-pointer`}>
-          upload photo
+          upload photo / video
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,video/mp4,video/webm,video/quicktime"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
