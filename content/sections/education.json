@@ -1,12 +1,12 @@
 {
   "entries": [
     {
-      "school": "[University name]",
-      "degree": "[B.S. in Computer Science]",
-      "years": "[20XX – 20XX]",
+      "school": "McGill University",
+      "degree": "B.Eng. Software Engineering (Co-op), Applied AI minor",
+      "years": "2024-208",
       "notes": [
-        "[The course that changed how you think]",
-        "[A thing you did outside class worth mentioning]"
+        "Completed Coursework: Discrete Structures, Algorithms and Data Structures, Design Principles and Methods, Model-based Programming, Probability & Statistics for Engineering",
+        "Activities: McGill AI Lab, SSMU Powerlifting, Google Developer Group"
       ]
     }
   ]
