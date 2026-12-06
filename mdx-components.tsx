@@ -13,5 +13,17 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
         className="my-6 max-w-full rounded-sm border border-ink/15"
       />
     ),
+    // external links leave the site in a new tab
+    a: (props) => {
+      const href = typeof props.href === "string" ? props.href : "";
+      const external = /^https?:\/\//.test(href);
+      return (
+        <a
+          {...props}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
+        />
+      );
+    },
   };
 }

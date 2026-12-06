@@ -9,6 +9,8 @@ export function Publications() {
             {p.link ? (
               <a
                 href={p.link}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-basil underline underline-offset-4"
               >
                 {p.title}

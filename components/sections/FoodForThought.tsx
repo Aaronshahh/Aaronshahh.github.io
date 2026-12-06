@@ -30,7 +30,7 @@ export function FoodForThought({ posts }: { posts: PostMeta[] }) {
             {p.title}
           </h3>
           <p className="mt-1 font-mono text-xs text-ink/60">{p.date}</p>
-          <p className="mt-2 text-sm leading-relaxed text-ink/80 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <p className="mt-2 text-sm leading-relaxed text-ink/80">
             {p.excerpt}
           </p>
         </Link>
