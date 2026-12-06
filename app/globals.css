@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+/* The market palette — see STORYBOARD.md */
+@theme {
+  --color-paper: #f2f3ee;
+  --color-ink: #1e2420;
+  --color-basil: #2e5b3a;
+  --color-yolk: #e3a51a;
+  /* Section grounds — exact body colors of the hand-drawn shapes
+     (see TINTS in scripts/extract_shapes.py) */
+  --color-oat: #d6c08f; /* sphere / about */
+  --color-celery: #adc29b; /* cylinder / education */
+  --color-butter: #e0b45e; /* cube / experience */
+  --color-berry: #d4a9bc; /* cone / food for thought */
+  --color-cocoa: #c08d6e; /* pyramid / projects */
+  --color-blueberry: #a7b9ce; /* octahedron / publications */
+}
+
+@theme inline {
+  --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-quote: var(--font-cormorant), ui-serif, Georgia, serif;
+}
+
+/* Shared textures, all whisper-faint ink over the ground color. */
+:root {
+  /* fine pencil-paper grain */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.055'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* coarse, blotchy mottling — aged handmade paper */
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.016' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.035'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+}
+
+/* Tactile paper (homepage): warm off-white, grain plus a rustic mottle. */
+.paper {
+  background-color: #faf9f6;
+  background-image: var(--grain), var(--mottle);
+}
+
+/* Section grounds: each section gets its own quiet texture over its color.
+   about — plain grain; education — ruled paper; experience — graph grid;
+   food for thought — stipple dots; projects — sketch crosshatch;
+   publications — laid paper. */
+.tx-grain {
+  background-image: var(--grain);
+}
+.tx-lines {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M0 31.5h32' stroke='%231e2420' stroke-opacity='0.08'/%3E%3C/svg%3E"),
+    var(--grain);
+}
+.tx-grid {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 27.5h28M27.5 0v28' stroke='%231e2420' stroke-opacity='0.06' fill='none'/%3E%3C/svg%3E"),
+    var(--grain);
+}
+.tx-dots {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='1' fill='%231e2420' fill-opacity='0.09'/%3E%3C/svg%3E"),
+    var(--grain);
+}
+.tx-hatch {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M0 14L14 0M-3.5 3.5L3.5 -3.5M10.5 17.5L17.5 10.5' stroke='%231e2420' stroke-opacity='0.06'/%3E%3C/svg%3E"),
+    var(--grain);
+}
+.tx-laid {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7'%3E%3Cpath d='M0 6.5h120' stroke='%231e2420' stroke-opacity='0.05'/%3E%3C/svg%3E"),
+    var(--grain);
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-yolk);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-basil);
+  outline-offset: 3px;
+}
+
+/* Essay body text — grotesk at text sizes, roomy line-height */
+.essay {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  max-width: 65ch;
+}
+
+.essay p {
+  margin-block: 1.1em;
+}
+
+.essay h2,
+.essay h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-block: 1.6em 0.5em;
+}
+
+.essay h2 {
+  font-size: 1.5rem;
+}
+
+.essay a {
+  color: var(--color-basil);
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+
+.essay blockquote {
+  border-left: 3px solid var(--color-basil);
+  padding-left: 1rem;
+  font-style: italic;
+}
+
+/* Motion is opt-in: these fine-grained CSS transitions only run when the
+   user hasn't asked for reduced motion. Motion (the library) handles its
+   own reduction via MotionConfig reducedMotion="user". */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

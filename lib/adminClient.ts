@@ -1,0 +1,197 @@
+"use client";
+
+/**
+ * Storage layer for the admin page. Two backends, picked automatically:
+ *
+ * - Local (next dev): the /api/admin/save route writes straight into the
+ *   working tree. Available only in development.
+ * - GitHub (production): reads and writes files in the repo via the GitHub
+ *   contents API, using a fine-grained personal access token the owner
+ *   pastes into Settings. Every save is a commit; the host (Vercel)
+ *   redeploys on push, so edits go live in about a minute.
+ *
+ * The token and repo coordinates live in localStorage on this browser only.
+ */
+
+export type AdminConfig = {
+  owner: string;
+  repo: string;
+  branch: string;
+  token: string;
+};
+
+const CONFIG_KEY = "aaron-admin-config";
+
+export function loadConfig(): AdminConfig {
+  try {
+    return {
+      owner: "",
+      repo: "",
+      branch: "main",
+      token: "",
+      ...JSON.parse(localStorage.getItem(CONFIG_KEY) ?? "{}"),
+    };
+  } catch {
+    return { owner: "", repo: "", branch: "main", token: "" };
+  }
+}
+
+export function saveConfig(cfg: AdminConfig) {
+  localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+}
+
+let devMode: boolean | null = null;
+
+export async function isDev(): Promise<boolean> {
+  if (devMode !== null) return devMode;
+  try {
+    const r = await fetch("/api/admin/save?ping=1");
+    devMode = r.ok;
+  } catch {
+    devMode = false;
+  }
+  return devMode;
+}
+
+// --- base64 helpers (UTF-8 safe) -------------------------------------------
+
+function encodeText(s: string): string {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function decodeText(b64: string): string {
+  const bin = atob(b64.replace(/\n/g, ""));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+// --- GitHub contents API ----------------------------------------------------
+
+function ghUrl(cfg: AdminConfig, path: string): string {
+  return `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`;
+}
+
+function ghHeaders(cfg: AdminConfig): HeadersInit {
+  return {
+    Authorization: `Bearer ${cfg.token}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+}
+
+function assertConfigured(cfg: AdminConfig) {
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    throw new Error(
+      "GitHub is not configured — open Settings and fill in owner, repo, and token.",
+    );
+  }
+}
+
+async function ghGetSha(cfg: AdminConfig, path: string): Promise<string | null> {
+  const r = await fetch(`${ghUrl(cfg, path)}?ref=${cfg.branch}`, {
+    headers: ghHeaders(cfg),
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub read failed (${r.status})`);
+  const j = await r.json();
+  return j.sha ?? null;
+}
+
+async function ghPut(
+  cfg: AdminConfig,
+  path: string,
+  base64: string,
+  message: string,
+) {
+  const sha = await ghGetSha(cfg, path);
+  const r = await fetch(ghUrl(cfg, path), {
+    method: "PUT",
+    headers: ghHeaders(cfg),
+    body: JSON.stringify({
+      message,
+      content: base64,
+      branch: cfg.branch,
+      ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!r.ok) throw new Error(`GitHub write failed (${r.status})`);
+}
+
+// --- public API -------------------------------------------------------------
+
+export async function readText(path: string): Promise<string | null> {
+  if (await isDev()) {
+    const r = await fetch(`/api/admin/save?path=${encodeURIComponent(path)}`);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Local read failed (${r.status})`);
+    return (await r.json()).text as string;
+  }
+  const cfg = loadConfig();
+  assertConfigured(cfg);
+  const r = await fetch(`${ghUrl(cfg, path)}?ref=${cfg.branch}`, {
+    headers: ghHeaders(cfg),
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub read failed (${r.status})`);
+  const j = await r.json();
+  return decodeText(j.content as string);
+}
+
+export async function writeText(
+  path: string,
+  text: string,
+  message: string,
+): Promise<void> {
+  if (await isDev()) {
+    const r = await fetch("/api/admin/save", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, text }),
+    });
+    if (!r.ok) throw new Error(`Local save failed (${r.status})`);
+    return;
+  }
+  const cfg = loadConfig();
+  assertConfigured(cfg);
+  await ghPut(cfg, path, encodeText(text), message);
+}
+
+export async function writeBase64(
+  path: string,
+  base64: string,
+  message: string,
+): Promise<void> {
+  if (await isDev()) {
+    const r = await fetch("/api/admin/save", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, base64 }),
+    });
+    if (!r.ok) throw new Error(`Local save failed (${r.status})`);
+    return;
+  }
+  const cfg = loadConfig();
+  assertConfigured(cfg);
+  await ghPut(cfg, path, base64, message);
+}
+
+export async function listDir(path: string): Promise<string[]> {
+  if (await isDev()) {
+    const r = await fetch(`/api/admin/save?list=${encodeURIComponent(path)}`);
+    if (!r.ok) return [];
+    return (await r.json()).files as string[];
+  }
+  const cfg = loadConfig();
+  assertConfigured(cfg);
+  const r = await fetch(`${ghUrl(cfg, path)}?ref=${cfg.branch}`, {
+    headers: ghHeaders(cfg),
+  });
+  if (!r.ok) return [];
+  const j = await r.json();
+  return Array.isArray(j) ? j.map((f: { name: string }) => f.name) : [];
+}

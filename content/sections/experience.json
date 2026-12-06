@@ -1,0 +1,16 @@
+{
+  "roles": [
+    {
+      "org": "[Company]",
+      "title": "[Software Engineer]",
+      "dates": "[20XX – present]",
+      "blurb": "[One or two lines on what you actually did and shipped.]"
+    },
+    {
+      "org": "[Previous company]",
+      "title": "[Intern]",
+      "dates": "[Summer 20XX]",
+      "blurb": "[One or two lines.]"
+    }
+  ]
+}

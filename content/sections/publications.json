@@ -1,0 +1,18 @@
+{
+  "publications": [
+    {
+      "title": "[Paper or article title]",
+      "venue": "[Journal / conference / magazine]",
+      "year": "[20XX]",
+      "authors": "[A. Shah, et al.]",
+      "link": ""
+    },
+    {
+      "title": "[Another title]",
+      "venue": "[Venue]",
+      "year": "[20XX]",
+      "authors": "",
+      "link": ""
+    }
+  ]
+}

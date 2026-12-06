@@ -1,0 +1,18 @@
+{
+  "projects": [
+    {
+      "name": "[Project name]",
+      "oneLiner": "[What it is, in one sentence that a friend would understand.]",
+      "stack": "[typescript · next.js]",
+      "link": "",
+      "image": ""
+    },
+    {
+      "name": "[Another project]",
+      "oneLiner": "[One sentence.]",
+      "stack": "[python]",
+      "link": "",
+      "image": ""
+    }
+  ]
+}
