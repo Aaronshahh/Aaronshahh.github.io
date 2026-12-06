@@ -28,7 +28,7 @@ export function Projects() {
           {p.stack && (
             <p className="mt-1 font-mono text-xs text-ink/60">{p.stack}</p>
           )}
-          <p className="mt-2 leading-relaxed">{p.oneLiner}</p>
+          <p className="mt-2 whitespace-pre-line leading-relaxed">{p.oneLiner}</p>
         </article>
       ))}
     </div>

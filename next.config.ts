@@ -29,7 +29,9 @@ const nextConfig: NextConfig = {
 const withMDX = createMDX({
   options: {
     // String form keeps the config serializable for Turbopack.
-    remarkPlugins: ["remark-frontmatter", "remark-mdx-frontmatter"],
+    // remark-breaks: a single Enter in an essay renders as a line break
+    // (a blank line still starts a new paragraph).
+    remarkPlugins: ["remark-frontmatter", "remark-mdx-frontmatter", "remark-breaks"],
   },
 });
 

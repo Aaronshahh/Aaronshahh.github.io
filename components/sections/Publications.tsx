@@ -20,7 +20,9 @@ export function Publications() {
           <p className="mt-1 font-mono text-xs text-ink/60">
             {p.venue} · {p.year}
           </p>
-          {p.authors && <p className="mt-2 leading-relaxed">{p.authors}</p>}
+          {p.authors && (
+            <p className="mt-2 whitespace-pre-line leading-relaxed">{p.authors}</p>
+          )}
         </article>
       ))}
     </div>

@@ -13,7 +13,9 @@ export function Education() {
           </p>
           <ul className="mt-4 space-y-2 text-lg leading-relaxed">
             {e.notes.map((n) => (
-              <li key={n}>{n}</li>
+              <li key={n} className="whitespace-pre-line">
+                {n}
+              </li>
             ))}
           </ul>
         </article>

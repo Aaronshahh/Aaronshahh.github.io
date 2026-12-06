@@ -9,7 +9,7 @@ export function Experience() {
             {r.title} · {r.org}
           </h4>
           <p className="font-mono text-xs text-ink/60">{r.dates}</p>
-          <p className="mt-2 leading-relaxed">{r.blurb}</p>
+          <p className="mt-2 whitespace-pre-line leading-relaxed">{r.blurb}</p>
         </article>
       ))}
     </div>

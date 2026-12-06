@@ -4,7 +4,9 @@ export function About() {
   return (
     <div className="max-w-xl space-y-5 text-lg leading-relaxed">
       {data.paragraphs.map((p) => (
-        <p key={p}>{p}</p>
+        <p key={p} className="whitespace-pre-line">
+          {p}
+        </p>
       ))}
       {data.currently && (
         <p className="text-ink/60">
