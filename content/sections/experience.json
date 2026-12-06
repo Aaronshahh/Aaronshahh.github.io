@@ -19,10 +19,10 @@
       "blurb": "• Co-first authored CoNLL 2026 research on NLP, measured by sustained KNN representational stability, by engineering a Word2Vec curriculum pipeline under Mila postdoc Eva Portelance.\n\n• Improved downstream model performance on domain-specific tasks, measured by a 52% prediction error reduction and a 0.926 Spearman correlation, by applying linear ridge regression to timestamp-debiased embeddings."
     },
     {
-      "title": "",
+      "title": "Full-Stack Engineer Intern",
       "org": "Kaytech Software",
-      "dates": "",
-      "blurb": ""
+      "dates": "Waterloo, ON | 2025 May - 2025 Aug.",
+      "blurb": "• Built a natural language-to-JSON compiler powering a workflow builder, enabling 20+ non-technical users to automate internal tools (batch email, AI, ETL)\n\n• Built backend API + MySQL database with dynamic configuration and real-time user sync, cutting setup time by 80% and enabling 10+ users to load live company data, configure flows in real time, and persist reusable executions\n\n• Designed a computer vision document ingestion pipeline (Azure OCR + GPT-4) to extract structured data from contracts, accelerating legal document processing by 60%"
     }
   ]
 }
