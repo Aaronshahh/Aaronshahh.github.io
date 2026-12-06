@@ -1,7 +1,7 @@
 {
   "paragraphs": [
-    "I’m Aaron — a developer who believes the best way to understand something is to build a small, slightly crooked version of it.",
-    "This site works the same way: a handful of hand-drawn shapes, one quote, and a running log of things I’ve written alongside things I’ve eaten."
+    "Hi, my name is Aaron. I'm a software engineering student at McGill University. I also work in AI research with a focus on mechanistic interpretability for NLP and computer vision systems. The homepage featured a Steve Jobs quote, and it's one that I like to live by. Oftentimes, we sort of accept everything around us as extraordinarily complicated, blind to the millions of revisions and imperfections that they hide away. We often wonder how such grand and extraordinary things like the internet must exist, and if they do, it is because of the grace of a select group of highly exceptional people. But when we do this, we gate ourselves off from this community. But through education and curiosity, we start learning more about these systems and realize that they weren't that complicated. In doing so, we open the gates to this community and walk right through, and suddenly, the world becomes so much larger. ",
+    "I created this site because I wanted a place to showcase myself for all to see, more than just an engineer/researcher."
   ],
-  "currently": "[what you’re building / reading / into right now]"
+  "currently": "Working on mechanistic interpretability for video generation models"
 }
