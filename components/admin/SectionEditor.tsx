@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { readText, writeBase64, writeText } from "@/lib/adminClient";
+import { UploadBar } from "@/components/admin/UploadBar";
 
 /**
  * Form-based editors for the section content files — no JSON in sight.
@@ -148,7 +149,10 @@ function slugify(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-async function uploadMedia(f: File): Promise<string> {
+async function uploadMedia(
+  f: File,
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
   if (f.size > 60 * 1024 * 1024) {
     throw new Error(
       "Keep files under 60MB — large videos make the site slow and bloat the repo. Try trimming or compressing the clip.",
@@ -164,7 +168,7 @@ async function uploadMedia(f: File): Promise<string> {
     r.onerror = () => reject(r.error);
     r.readAsDataURL(f);
   });
-  await writeBase64(`public${rel}`, b64, `image: ${name}.${ext}`);
+  await writeBase64(`public${rel}`, b64, `media: ${name}.${ext}`, onProgress);
   return rel;
 }
 
@@ -369,8 +373,47 @@ function ItemFieldEditor({
     );
   }
   if (field.kind === "media") {
-    const path = (value as string) ?? "";
     return (
+      <MediaField field={field} value={value} onChange={onChange} flash={flash} />
+    );
+  }
+  const v = (value as string) ?? "";
+  return (
+    <div>
+      <label className={labelCls}>{field.label}</label>
+      {field.kind === "text" ? (
+        <input
+          className={inputCls}
+          value={v}
+          placeholder={field.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : (
+        <textarea
+          className={`${inputCls} min-h-[5rem]`}
+          value={v}
+          placeholder={field.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </div>
+  );
+}
+
+function MediaField({
+  field,
+  value,
+  onChange,
+  flash,
+}: {
+  field: ItemField;
+  value: string | string[] | undefined;
+  onChange: (v: string | string[]) => void;
+  flash: (m: string) => void;
+}) {
+  const [progress, setProgress] = useState<number | null>(null);
+  const path = (value as string) ?? "";
+  return (
       <div>
         <label className={labelCls}>{field.label}</label>
         <div className="flex items-center gap-3">
@@ -399,11 +442,13 @@ function ItemFieldEditor({
                 e.target.value = "";
                 if (!f) return;
                 try {
-                  flash("Uploading…");
-                  onChange(await uploadMedia(f));
+                  setProgress(0);
+                  onChange(await uploadMedia(f, setProgress));
                   flash("Uploaded.");
                 } catch (err) {
                   flash(String(err));
+                } finally {
+                  setProgress(null);
                 }
               }}
             />
@@ -414,29 +459,8 @@ function ItemFieldEditor({
             </button>
           )}
         </div>
+        <UploadBar progress={progress} />
       </div>
-    );
-  }
-  const v = (value as string) ?? "";
-  return (
-    <div>
-      <label className={labelCls}>{field.label}</label>
-      {field.kind === "text" ? (
-        <input
-          className={inputCls}
-          value={v}
-          placeholder={field.placeholder}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ) : (
-        <textarea
-          className={`${inputCls} min-h-[5rem]`}
-          value={v}
-          placeholder={field.placeholder}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )}
-    </div>
   );
 }
 

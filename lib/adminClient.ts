@@ -102,23 +102,48 @@ async function ghGetSha(cfg: AdminConfig, path: string): Promise<string | null> 
   return j.sha ?? null;
 }
 
+/** PUT via XHR so big uploads can report real byte progress (fetch can't). */
+function xhrPut(
+  url: string,
+  headers: Record<string, string>,
+  body: string,
+  onProgress?: (fraction: number) => void,
+): Promise<{ ok: boolean; status: number }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    if (onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(e.loaded / e.total);
+      };
+    }
+    xhr.onload = () =>
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
+    xhr.onerror = () => reject(new Error("Network error during upload"));
+    xhr.send(body);
+  });
+}
+
 async function ghPut(
   cfg: AdminConfig,
   path: string,
   base64: string,
   message: string,
+  onProgress?: (fraction: number) => void,
 ) {
   const sha = await ghGetSha(cfg, path);
-  const r = await fetch(ghUrl(cfg, path), {
-    method: "PUT",
-    headers: ghHeaders(cfg),
-    body: JSON.stringify({
+  const r = await xhrPut(
+    ghUrl(cfg, path),
+    { ...(ghHeaders(cfg) as Record<string, string>), "Content-Type": "application/json" },
+    JSON.stringify({
       message,
       content: base64,
       branch: cfg.branch,
       ...(sha ? { sha } : {}),
     }),
-  });
+    onProgress,
+  );
   if (!r.ok) throw new Error(`GitHub write failed (${r.status})`);
 }
 
@@ -165,19 +190,21 @@ export async function writeBase64(
   path: string,
   base64: string,
   message: string,
+  onProgress?: (fraction: number) => void,
 ): Promise<void> {
   if (await isDev()) {
-    const r = await fetch("/api/admin/save", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path, base64 }),
-    });
+    const r = await xhrPut(
+      "/api/admin/save",
+      { "Content-Type": "application/json" },
+      JSON.stringify({ path, base64 }),
+      onProgress,
+    );
     if (!r.ok) throw new Error(`Local save failed (${r.status})`);
     return;
   }
   const cfg = loadConfig();
   assertConfigured(cfg);
-  await ghPut(cfg, path, base64, message);
+  await ghPut(cfg, path, base64, message, onProgress);
 }
 
 export async function listDir(path: string): Promise<string[]> {

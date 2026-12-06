@@ -12,6 +12,7 @@ import {
   writeText,
 } from "@/lib/adminClient";
 import { SectionEditor } from "@/components/admin/SectionEditor";
+import { UploadBar } from "@/components/admin/UploadBar";
 
 /**
  * /admin — reachable only by typing the URL. A soft client-side gate keeps
@@ -229,6 +230,7 @@ function Essays({ flash }: { flash: (m: string) => void }) {
   const [files, setFiles] = useState<string[]>([]);
   const [essay, setEssay] = useState<typeof EMPTY_ESSAY | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
 
   const refresh = useCallback(() => {
     listDir("content/food-for-thought")
@@ -296,15 +298,17 @@ function Essays({ flash }: { flash: (m: string) => void }) {
     const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase();
     const path = `public/food/${slug}.${ext}`;
     setBusy(true);
+    setProgress(0);
     try {
       const b64 = await fileToBase64(f);
-      await writeBase64(path, b64, `food photo: ${slug}`);
+      await writeBase64(path, b64, `food photo: ${slug}`, setProgress);
       setEssay({ ...essay, slug, food: `/food/${slug}.${ext}` });
       flash(`Uploaded ${path}`);
     } catch (e) {
       flash(String(e));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -390,6 +394,7 @@ function Essays({ flash }: { flash: (m: string) => void }) {
           />
         </label>
       </div>
+      <UploadBar progress={progress} />
       <Field
         label="food note (what you ate while writing)"
         value={essay.foodNote}
@@ -415,6 +420,7 @@ function Essays({ flash }: { flash: (m: string) => void }) {
 function Images({ flash }: { flash: (m: string) => void }) {
   const [last, setLast] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
 
   const upload = async (f: File) => {
     if (f.size > 60 * 1024 * 1024) {
@@ -424,14 +430,21 @@ function Images({ flash }: { flash: (m: string) => void }) {
     const ext = (f.name.split(".").pop() ?? "png").toLowerCase();
     const path = `public/uploads/${name}.${ext}`;
     setBusy(true);
+    setProgress(0);
     try {
-      await writeBase64(path, await fileToBase64(f), `image: ${name}.${ext}`);
+      await writeBase64(
+        path,
+        await fileToBase64(f),
+        `media: ${name}.${ext}`,
+        setProgress,
+      );
       setLast(`/uploads/${name}.${ext}`);
       flash(`Uploaded ${path}`);
     } catch (e) {
       flash(String(e));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -457,6 +470,7 @@ function Images({ flash }: { flash: (m: string) => void }) {
           }}
         />
       </label>
+      <UploadBar progress={progress} />
       {last && (
         <p className="font-mono text-sm">
           path: <span className="text-basil">{last}</span>
