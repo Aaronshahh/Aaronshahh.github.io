@@ -91,6 +91,21 @@ export function HomeShell({ posts }: { posts: PostMeta[] }) {
             </nav>
           </section>
         </main>
+
+        <footer className="flex justify-end">
+          <p className="font-mono text-xs text-ink/50">
+            aaron.shah436@gmail.com
+            <span className="mx-2 text-ink/30">|</span>
+            <a
+              href="https://www.linkedin.com/in/aaron--shah/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4 transition-colors hover:text-ink"
+            >
+              LinkedIn
+            </a>
+          </p>
+        </footer>
       </div>
 
       <ShapeField posts={posts} />
