@@ -1,16 +1,16 @@
 {
   "projects": [
     {
-      "name": "[Project name]",
-      "oneLiner": "[What it is, in one sentence that a friend would understand.]",
-      "stack": "[typescript · next.js]",
-      "link": "",
+      "name": "UniVerse",
+      "oneLiner": "AI Lead for a 30k-user university-wide platform to track events happening on and around campus",
+      "stack": "typescript · next.js",
+      "link": "https://universeapp.ca/",
       "media": ""
     },
     {
-      "name": "[Another project]",
-      "oneLiner": "[One sentence.]",
-      "stack": "[python]",
+      "name": "AI TaskForce",
+      "oneLiner": "Developed a platform to host, monitor, and evaluate computer use agents with fine-grained analytics. ",
+      "stack": "Python, TypeScript, HTML/CSS, Chromium, Playwright, LLMs, Plotly",
       "link": "",
       "media": ""
     }
