@@ -3,19 +3,19 @@
     {
       "org": "The Intelligent Search Company (TISC)",
       "title": "Research Engineer Intern",
-      "dates": "2026 Sept - Present",
+      "dates": "San Francisco Bay Area, CA | 2026 Sept - Present",
       "blurb": "• Researching video generation for video-based world models "
     },
     {
       "org": "Shopify",
       "title": "Software Engineer Intern",
-      "dates": "2026 May - 2026 Aug.",
+      "dates": "Toronto, ON | 2026 May - 2026 Aug.",
       "blurb": "• Increased automated POS flow execution speed by 35× and reduced LLM token costs by 95% by building a rust compiler that translated a React Native/TypeScript codebase into a graph-based execution schema\n\n• Reduced cart operational flow time from 220.8s to 82.3s (63%) by building a simulated A/B testing environment that optimized smart grid configurations across retail industry workflows\n\n• Reduced staff picker display latency by 400ms and cut cold-start staff intro latency by 95% by introducing a warm caching and paginated search architecture that prefetches GraphQL-backed staff data during animation frames."
     },
     {
       "title": "AI Research Intern",
       "org": "Ivado Labs/McGill",
-      "dates": "2025 Sept. - 2026 May",
+      "dates": "Montreal, QC | 2025 Sept. - 2026 May",
       "blurb": "• Co-first authored CoNLL 2026 research on NLP, measured by sustained KNN representational stability, by engineering a Word2Vec curriculum pipeline under Mila postdoc Eva Portelance.\n\n• Improved downstream model performance on domain-specific tasks, measured by a 52% prediction error reduction and a 0.926 Spearman correlation, by applying linear ridge regression to timestamp-debiased embeddings."
     },
     {
