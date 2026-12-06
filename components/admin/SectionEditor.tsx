@@ -13,9 +13,11 @@ import { readText, writeBase64, writeText } from "@/lib/adminClient";
 type ItemField = {
   key: string;
   label: string;
-  kind: "text" | "textarea" | "strings" | "image";
+  kind: "text" | "textarea" | "strings" | "media";
   placeholder?: string;
 };
+
+const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/i;
 
 type TopField =
   | { kind: "text" | "textarea"; key: string; label: string }
@@ -94,7 +96,7 @@ const SCHEMAS: Schema[] = [
           { key: "oneLiner", label: "one-liner", kind: "textarea" },
           { key: "stack", label: "stack", kind: "text", placeholder: "typescript · next.js" },
           { key: "link", label: "link (optional)", kind: "text", placeholder: "https://…" },
-          { key: "image", label: "image (optional)", kind: "image" },
+          { key: "media", label: "image or video (optional)", kind: "media" },
         ],
       },
     ],
@@ -146,8 +148,13 @@ function slugify(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-async function uploadImage(f: File): Promise<string> {
-  const name = slugify(f.name.replace(/\.[^.]+$/, "")) || "image";
+async function uploadMedia(f: File): Promise<string> {
+  if (f.size > 60 * 1024 * 1024) {
+    throw new Error(
+      "Keep files under 60MB — large videos make the site slow and bloat the repo. Try trimming or compressing the clip.",
+    );
+  }
+  const name = slugify(f.name.replace(/\.[^.]+$/, "")) || "media";
   const ext = (f.name.split(".").pop() ?? "png").toLowerCase();
   const stamp = Date.now().toString(36).slice(-4);
   const rel = `/uploads/${name}-${stamp}.${ext}`;
@@ -361,29 +368,40 @@ function ItemFieldEditor({
       />
     );
   }
-  if (field.kind === "image") {
+  if (field.kind === "media") {
     const path = (value as string) ?? "";
     return (
       <div>
         <label className={labelCls}>{field.label}</label>
         <div className="flex items-center gap-3">
           {path ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={path} alt="" className="h-16 w-16 rounded border border-ink/15 object-cover" />
+            VIDEO_RE.test(path) ? (
+              <video
+                src={path}
+                muted
+                playsInline
+                preload="metadata"
+                className="h-16 w-24 rounded border border-ink/15 object-cover"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={path} alt="" className="h-16 w-16 rounded border border-ink/15 object-cover" />
+            )
           ) : null}
           <label className={`${tinyBtnCls} cursor-pointer`}>
-            {path ? "replace image" : "upload image"}
+            {path ? "replace" : "upload image / video"}
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,video/mp4,video/webm,video/quicktime"
               className="hidden"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";
                 if (!f) return;
                 try {
-                  onChange(await uploadImage(f));
-                  flash("Image uploaded.");
+                  flash("Uploading…");
+                  onChange(await uploadMedia(f));
+                  flash("Uploaded.");
                 } catch (err) {
                   flash(String(err));
                 }

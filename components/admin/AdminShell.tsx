@@ -415,6 +415,9 @@ function Images({ flash }: { flash: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
 
   const upload = async (f: File) => {
+    if (f.size > 60 * 1024 * 1024) {
+      return flash("Keep files under 60MB — trim or compress the clip.");
+    }
     const name = slugify(f.name.replace(/\.[^.]+$/, ""));
     const ext = (f.name.split(".").pop() ?? "png").toLowerCase();
     const path = `public/uploads/${name}.${ext}`;
@@ -433,16 +436,17 @@ function Images({ flash }: { flash: (m: string) => void }) {
   return (
     <div className="space-y-4">
       <p className="max-w-prose text-sm leading-relaxed text-ink/70">
-        Images land in <code className="font-mono">public/uploads/</code>. Use
-        the path below in essays like{" "}
+        Images and videos land in{" "}
+        <code className="font-mono">public/uploads/</code>. Use the path below
+        in essays like{" "}
         <code className="font-mono">![alt](/uploads/name.jpg)</code>. Essay
         food photos have their own upload button in the essay editor.
       </p>
       <label className={`${btnCls} inline-block cursor-pointer`}>
-        {busy ? "uploading…" : "upload image"}
+        {busy ? "uploading…" : "upload image / video"}
         <input
           type="file"
-          accept="image/*"
+          accept="image/*,video/mp4,video/webm,video/quicktime"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];

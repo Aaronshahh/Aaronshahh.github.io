@@ -59,7 +59,8 @@ export async function PUT(req: Request) {
   if (!body.path) return new Response("Missing path", { status: 400 });
   const abs = resolveSafe(body.path);
   if (!abs) return new Response("Bad path", { status: 400 });
-  if (body.base64 && body.base64.length > 8_000_000)
+  // ~60MB binary as base64 — matches the admin's upload cap (videos allowed)
+  if (body.base64 && body.base64.length > 85_000_000)
     return new Response("File too large", { status: 413 });
 
   await fs.mkdir(path.dirname(abs), { recursive: true });

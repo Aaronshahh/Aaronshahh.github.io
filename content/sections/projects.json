@@ -5,14 +5,14 @@
       "oneLiner": "[What it is, in one sentence that a friend would understand.]",
       "stack": "[typescript · next.js]",
       "link": "",
-      "image": ""
+      "media": ""
     },
     {
       "name": "[Another project]",
       "oneLiner": "[One sentence.]",
       "stack": "[python]",
       "link": "",
-      "image": ""
+      "media": ""
     }
   ]
 }
