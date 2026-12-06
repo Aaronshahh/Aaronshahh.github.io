@@ -207,6 +207,27 @@ export async function writeBase64(
   await ghPut(cfg, path, base64, message, onProgress);
 }
 
+export async function deleteFile(path: string, message: string): Promise<void> {
+  if (await isDev()) {
+    const r = await fetch(`/api/admin/save?path=${encodeURIComponent(path)}`, {
+      method: "DELETE",
+    });
+    if (!r.ok && r.status !== 404)
+      throw new Error(`Local delete failed (${r.status})`);
+    return;
+  }
+  const cfg = loadConfig();
+  assertConfigured(cfg);
+  const sha = await ghGetSha(cfg, path);
+  if (!sha) return; // already gone
+  const r = await fetch(ghUrl(cfg, path), {
+    method: "DELETE",
+    headers: ghHeaders(cfg),
+    body: JSON.stringify({ message, sha, branch: cfg.branch }),
+  });
+  if (!r.ok) throw new Error(`GitHub delete failed (${r.status})`);
+}
+
 export async function listDir(path: string): Promise<string[]> {
   if (await isDev()) {
     const r = await fetch(`/api/admin/save?list=${encodeURIComponent(path)}`);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   type AdminConfig,
+  deleteFile,
   isDev,
   listDir,
   loadConfig,
@@ -290,6 +291,34 @@ function Essays({ flash }: { flash: (m: string) => void }) {
     }
   };
 
+  const del = async () => {
+    if (!essay) return;
+    if (
+      !window.confirm(
+        `Delete “${essay.title || essay.slug}”? It disappears from the site after the next rebuild.`,
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await deleteFile(
+        `content/food-for-thought/${essay.slug}.mdx`,
+        `delete essay: ${essay.slug}`,
+      );
+      // take its food media with it, but never the shared placeholder
+      if (essay.food.startsWith(`/food/${essay.slug}.`)) {
+        await deleteFile(`public${essay.food}`, `delete food media: ${essay.slug}`);
+      }
+      flash(`Deleted ${essay.slug}.mdx`);
+      setEssay(null);
+      refresh();
+    } catch (e) {
+      flash(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const uploadPhoto = async (f: File) => {
     const slug = essay?.slug || slugify(essay?.title ?? "");
     if (!essay || !slug) return flash("Set a title first, then add the photo.");
@@ -408,9 +437,21 @@ function Essays({ flash }: { flash: (m: string) => void }) {
           onChange={(e) => setEssay({ ...essay, body: e.target.value })}
         />
       </div>
-      <button type="button" className={btnCls} disabled={busy} onClick={save}>
-        {busy ? "saving…" : "save essay"}
-      </button>
+      <div className="flex items-center justify-between">
+        <button type="button" className={btnCls} disabled={busy} onClick={save}>
+          {busy ? "saving…" : "save essay"}
+        </button>
+        {files.includes(`${essay.slug}.mdx`) && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={del}
+            className="rounded border border-[#8a2b2b]/40 px-4 py-2 font-mono text-sm text-[#8a2b2b] transition-colors hover:border-[#8a2b2b] disabled:opacity-40"
+          >
+            delete essay
+          </button>
+        )}
+      </div>
     </div>
   );
 }

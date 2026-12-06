@@ -49,6 +49,20 @@ export async function GET(req: Request) {
   }
 }
 
+export async function DELETE(req: Request) {
+  if (!DEV) return new Response("Not available in production", { status: 403 });
+  const file = new URL(req.url).searchParams.get("path");
+  if (!file) return new Response("Missing path", { status: 400 });
+  const abs = resolveSafe(file);
+  if (!abs) return new Response("Bad path", { status: 400 });
+  try {
+    await fs.unlink(abs);
+    return Response.json({ deleted: file });
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+}
+
 export async function PUT(req: Request) {
   if (!DEV) return new Response("Not available in production", { status: 403 });
   const body = (await req.json()) as {
