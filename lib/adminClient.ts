@@ -207,6 +207,28 @@ export async function writeBase64(
   await ghPut(cfg, path, base64, message, onProgress);
 }
 
+/**
+ * iPhone photos arrive as HEIC, which most browsers can't display. Convert
+ * them to JPEG in the browser before uploading; everything else passes
+ * through untouched. (The converter is ~1MB of wasm, loaded on demand.)
+ */
+export async function normalizeMediaFile(f: File): Promise<File> {
+  const isHeic =
+    /\.(heic|heif)$/i.test(f.name) ||
+    f.type === "image/heic" ||
+    f.type === "image/heif";
+  if (!isHeic) return f;
+  const { default: heic2any } = await import("heic2any");
+  const out = (await heic2any({
+    blob: f,
+    toType: "image/jpeg",
+    quality: 0.9,
+  })) as Blob;
+  return new File([out], f.name.replace(/\.(heic|heif)$/i, ".jpg"), {
+    type: "image/jpeg",
+  });
+}
+
 export async function deleteFile(path: string, message: string): Promise<void> {
   if (await isDev()) {
     const r = await fetch(`/api/admin/save?path=${encodeURIComponent(path)}`, {

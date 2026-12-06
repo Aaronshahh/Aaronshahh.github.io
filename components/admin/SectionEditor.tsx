@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readText, writeBase64, writeText } from "@/lib/adminClient";
+import {
+  normalizeMediaFile,
+  readText,
+  writeBase64,
+  writeText,
+} from "@/lib/adminClient";
 import { UploadBar } from "@/components/admin/UploadBar";
 
 /**
@@ -153,6 +158,7 @@ async function uploadMedia(
   f: File,
   onProgress?: (fraction: number) => void,
 ): Promise<string> {
+  f = await normalizeMediaFile(f);
   if (f.size > 60 * 1024 * 1024) {
     throw new Error(
       "Keep files under 60MB — large videos make the site slow and bloat the repo. Try trimming or compressing the clip.",
@@ -435,7 +441,7 @@ function MediaField({
             {path ? "replace" : "upload image / video"}
             <input
               type="file"
-              accept="image/*,video/mp4,video/webm,video/quicktime"
+              accept="image/*,.heic,.heif,video/mp4,video/webm,video/quicktime"
               className="hidden"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
@@ -444,7 +450,7 @@ function MediaField({
                 try {
                   setProgress(0);
                   onChange(await uploadMedia(f, setProgress));
-                  flash("Uploaded.");
+                  flash("Uploaded — now hit save to keep it.");
                 } catch (err) {
                   flash(String(err));
                 } finally {

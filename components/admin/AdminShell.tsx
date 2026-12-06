@@ -7,6 +7,7 @@ import {
   isDev,
   listDir,
   loadConfig,
+  normalizeMediaFile,
   readText,
   saveConfig,
   writeBase64,
@@ -322,6 +323,7 @@ function Essays({ flash }: { flash: (m: string) => void }) {
   const uploadPhoto = async (f: File) => {
     const slug = essay?.slug || slugify(essay?.title ?? "");
     if (!essay || !slug) return flash("Set a title first, then add the photo.");
+    f = await normalizeMediaFile(f);
     if (f.size > 60 * 1024 * 1024)
       return flash("Keep files under 60MB — trim or compress the clip.");
     const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase();
@@ -413,7 +415,7 @@ function Essays({ flash }: { flash: (m: string) => void }) {
           upload photo / video
           <input
             type="file"
-            accept="image/*,video/mp4,video/webm,video/quicktime"
+            accept="image/*,.heic,.heif,video/mp4,video/webm,video/quicktime"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -464,6 +466,7 @@ function Images({ flash }: { flash: (m: string) => void }) {
   const [progress, setProgress] = useState<number | null>(null);
 
   const upload = async (f: File) => {
+    f = await normalizeMediaFile(f);
     if (f.size > 60 * 1024 * 1024) {
       return flash("Keep files under 60MB — trim or compress the clip.");
     }
@@ -502,7 +505,7 @@ function Images({ flash }: { flash: (m: string) => void }) {
         {busy ? "uploading…" : "upload image / video"}
         <input
           type="file"
-          accept="image/*,video/mp4,video/webm,video/quicktime"
+          accept="image/*,.heic,.heif,video/mp4,video/webm,video/quicktime"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
