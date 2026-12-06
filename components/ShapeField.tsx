@@ -9,9 +9,9 @@
  * - Rotation: full 360° from four drawings — continuous in-plane rotation
  *   (quantized to stop-motion ticks) composed with a swap to the next
  *   rotation-sheet pose every 45° of spin traveled.
- * - Feedback: motion trails bow in the direction of spin, a fast-spinning
- *   shape gets short arcs hugging its silhouette, and hard impacts throw
- *   tiny sketch sparks at the contact point.
+ * - Feedback: sketch motion-lines trail fast shapes, and impacts throw
+ *   small sparks at the contact point that scale with the force of the
+ *   hit (length, stroke weight, and opacity).
  * - Click: the shape flies at the camera, tumbling through its rotation
  *   poses, and dissolves into its section (see FlightPlayer).
  * - Mass scales with size (m ∝ w²): collisions conserve momentum, so a big
@@ -96,9 +96,8 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
 
   const els = useRef<(HTMLDivElement | null)[]>([]);
   const imgEls = useRef<(HTMLImageElement | null)[]>([]);
-  // 0..2 translational trails, 3..4 rotation arcs
   const lineEls = useRef<(SVGPathElement | null)[][]>(
-    SHAPES.map(() => [null, null, null, null, null]),
+    SHAPES.map(() => [null, null, null]),
   );
   const sparkEls = useRef<(SVGPathElement | null)[]>([]);
   const sparkMeta = useRef(
@@ -177,7 +176,8 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
       m.born = t;
       m.x = x;
       m.y = y;
-      m.str = Math.min(0.25 + impact / 2000, 0.8);
+      // 0..1 — soft taps barely register, big hits get the full spark
+      m.str = Math.min(Math.max(impact / 1800, 0.15), 1);
       const base = Math.random() * Math.PI * 2;
       m.angs = Array.from(
         { length: 5 },
@@ -326,64 +326,31 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
           }
           img.style.transform = `rotate(${Math.round(b.ang / 9) * 9}deg)`;
         }
-        // Trails bow in the spin direction (a thrown, spinning shape leaves
-        // curved wake lines); fast spin alone draws short arcs hugging the
-        // silhouette — the comic-book cue for rotation.
         const lines = lineEls.current[i];
-        const spinMag = Math.abs(b.angV);
-        if (lines) {
-          if (speed > 130) {
-            const ux = b.vx / speed;
-            const uy = b.vy / speed;
-            const px = -uy;
-            const py = ux;
-            const len = Math.min(26 + speed * 0.09, 110);
-            const op = Math.min((speed - 130) / 700, 0.42);
-            const bow = Math.max(-9, Math.min(9, b.angV * 0.012));
-            for (let k = 0; k < 3; k++) {
-              const line = lines[k];
-              if (!line) continue;
-              const off = (k - 1) * b.r * 0.5;
-              const j = () => (Math.random() - 0.5) * 3;
-              const sx = b.x - ux * (b.r + 6) + px * off + j();
-              const sy = b.y - uy * (b.r + 6) + py * off + j();
-              const L = len * (1 - Math.abs(k - 1) * 0.3);
-              const ex = sx - ux * L + j();
-              const ey = sy - uy * L + j();
-              const mx = (sx + ex) / 2 + px * bow + j();
-              const my = (sy + ey) / 2 + py * bow + j();
-              line.setAttribute("d", `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`);
-              line.setAttribute("stroke-opacity", String(op));
-            }
-          } else {
-            for (let k = 0; k < 3; k++)
-              lines[k]?.setAttribute("stroke-opacity", "0");
+        if (speed > 130 && lines) {
+          const ux = b.vx / speed;
+          const uy = b.vy / speed;
+          const px = -uy;
+          const py = ux;
+          const len = Math.min(26 + speed * 0.09, 110);
+          const op = Math.min((speed - 130) / 700, 0.42);
+          for (let k = 0; k < 3; k++) {
+            const line = lines[k];
+            if (!line) continue;
+            const off = (k - 1) * b.r * 0.5;
+            const j = () => (Math.random() - 0.5) * 3;
+            const sx = b.x - ux * (b.r + 6) + px * off + j();
+            const sy = b.y - uy * (b.r + 6) + py * off + j();
+            const L = len * (1 - Math.abs(k - 1) * 0.3);
+            const mx = sx - ux * L * 0.5 + j();
+            const my = sy - uy * L * 0.5 + j();
+            const ex = sx - ux * L + j();
+            const ey = sy - uy * L + j();
+            line.setAttribute("d", `M ${sx} ${sy} L ${mx} ${my} L ${ex} ${ey}`);
+            line.setAttribute("stroke-opacity", String(op));
           }
-          if (spinMag > 160) {
-            const arcOp = Math.min((spinMag - 160) / 900, 0.38);
-            const sweepFlag = b.angV > 0 ? 1 : 0;
-            const sweep =
-              (b.angV > 0 ? 1 : -1) * (0.8 + Math.min(spinMag / 1440, 0.5));
-            for (let k = 3; k < 5; k++) {
-              const el = lines[k];
-              if (!el) continue;
-              const a0 = (k === 3 ? -1.1 : 2.04) + (Math.random() - 0.5) * 0.12;
-              const a1 = a0 + sweep;
-              const R = b.r * 1.12 + (Math.random() - 0.5) * 2;
-              const x0 = b.x + Math.cos(a0) * R;
-              const y0 = b.y + Math.sin(a0) * R;
-              const x1 = b.x + Math.cos(a1) * R;
-              const y1 = b.y + Math.sin(a1) * R;
-              el.setAttribute(
-                "d",
-                `M ${x0} ${y0} A ${R} ${R} 0 0 ${sweepFlag} ${x1} ${y1}`,
-              );
-              el.setAttribute("stroke-opacity", String(arcOp));
-            }
-          } else {
-            for (let k = 3; k < 5; k++)
-              lines[k]?.setAttribute("stroke-opacity", "0");
-          }
+        } else if (lines) {
+          for (const line of lines) line?.setAttribute("stroke-opacity", "0");
         }
       }
 
@@ -400,8 +367,9 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
           continue;
         }
         const pq = Math.floor(p * 4) / 4;
-        const r0 = 2 + pq * 9;
-        const len = (6 + m.str * 16) * (1 - pq * 0.5);
+        // everything scales with impact force: reach, stroke weight, opacity
+        const r0 = 2 + pq * (5 + m.str * 7);
+        const len = (3 + m.str * 17) * (1 - pq * 0.5);
         let d = "";
         for (const a of m.angs) {
           d += `M ${m.x + Math.cos(a) * r0} ${m.y + Math.sin(a) * r0} L ${
@@ -409,7 +377,11 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
           } ${m.y + Math.sin(a) * (r0 + len)} `;
         }
         el.setAttribute("d", d);
-        el.setAttribute("stroke-opacity", String(m.str * (1 - pq)));
+        el.setAttribute("stroke-width", String(0.9 + m.str * 0.9));
+        el.setAttribute(
+          "stroke-opacity",
+          String((0.22 + m.str * 0.55) * (1 - pq)),
+        );
       }
 
       raf = requestAnimationFrame(tick);
@@ -500,7 +472,7 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
       <svg aria-hidden className="absolute inset-0 h-full w-full">
         {SHAPES.map((d, i) => (
           <g key={d.kind}>
-            {[0, 1, 2, 3, 4].map((k) => (
+            {[0, 1, 2].map((k) => (
               <path
                 key={k}
                 ref={(el) => {
@@ -508,7 +480,7 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
                 }}
                 fill="none"
                 stroke="#1e2420"
-                strokeWidth={k < 3 ? 1.4 : 1.25}
+                strokeWidth="1.4"
                 strokeLinecap="round"
                 strokeOpacity="0"
               />
