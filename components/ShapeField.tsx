@@ -9,6 +9,9 @@
  * - Rotation: full 360° from four drawings — continuous in-plane rotation
  *   (quantized to stop-motion ticks) composed with a swap to the next
  *   rotation-sheet pose every 45° of spin traveled.
+ * - Feedback: motion trails bow in the direction of spin, a fast-spinning
+ *   shape gets short arcs hugging its silhouette, and hard impacts throw
+ *   tiny sketch sparks at the contact point.
  * - Click: the shape flies at the camera, tumbling through its rotation
  *   poses, and dissolves into its section (see FlightPlayer).
  * - Mass scales with size (m ∝ w²): collisions conserve momentum, so a big
@@ -93,9 +96,22 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
 
   const els = useRef<(HTMLDivElement | null)[]>([]);
   const imgEls = useRef<(HTMLImageElement | null)[]>([]);
-  const lineEls = useRef<(SVGPolylineElement | null)[][]>(
-    SHAPES.map(() => [null, null, null]),
+  // 0..2 translational trails, 3..4 rotation arcs
+  const lineEls = useRef<(SVGPathElement | null)[][]>(
+    SHAPES.map(() => [null, null, null, null, null]),
   );
+  const sparkEls = useRef<(SVGPathElement | null)[]>([]);
+  const sparkMeta = useRef(
+    Array.from({ length: 8 }, () => ({
+      born: -1,
+      x: 0,
+      y: 0,
+      str: 0,
+      angs: [] as number[],
+    })),
+  );
+  const sparkCursor = useRef(0);
+  const sparkLast = useRef(0);
   const bodies = useRef<Body[]>([]);
 
   // Preload the tumble frames so src swaps never flash.
@@ -150,6 +166,25 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
     let raf = 0;
     let last = performance.now();
 
+    // a small burst of radiating strokes at an impact point
+    const spark = (x: number, y: number, impact: number) => {
+      const t = performance.now();
+      if (t - sparkLast.current < 60) return;
+      sparkLast.current = t;
+      const m = sparkMeta.current[sparkCursor.current];
+      sparkCursor.current =
+        (sparkCursor.current + 1) % sparkMeta.current.length;
+      m.born = t;
+      m.x = x;
+      m.y = y;
+      m.str = Math.min(0.25 + impact / 2000, 0.8);
+      const base = Math.random() * Math.PI * 2;
+      m.angs = Array.from(
+        { length: 5 },
+        (_, k) => base + (k * Math.PI * 2) / 5 + (Math.random() - 0.5) * 0.5,
+      );
+    };
+
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.032);
       last = now;
@@ -189,18 +224,22 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
         // walls — clamp the full drawn box on-screen, with room for the
         // section label below the shape
         if (b.x < b.hw) {
+          if (b.vx < -320) spark(2, b.y, -b.vx);
           b.x = b.hw;
           b.vx = Math.abs(b.vx) * 0.75;
         }
         if (b.x > W() - b.hw) {
+          if (b.vx > 320) spark(W() - 2, b.y, b.vx);
           b.x = W() - b.hw;
           b.vx = -Math.abs(b.vx) * 0.75;
         }
         if (b.y < b.hw) {
+          if (b.vy < -320) spark(b.x, 2, -b.vy);
           b.y = b.hw;
           b.vy = Math.abs(b.vy) * 0.75;
         }
         if (b.y > H() - b.hw - 24) {
+          if (b.vy > 320) spark(b.x, H() - 26, b.vy);
           b.y = H() - b.hw - 24;
           b.vy = -Math.abs(b.vy) * 0.75;
         }
@@ -223,16 +262,19 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
             const tang = (a.vx - b.vx) * -ny + (a.vy - b.vy) * nx;
             a.angV -= (tang * 0.18) / a.m;
             b.angV -= (tang * 0.18) / b.m;
+            const rel = Math.hypot(a.vx - b.vx, a.vy - b.vy);
             if (a.dragging && !b.dragging) {
               // a dragged shape is pinned to the pointer (infinite mass);
               // the push scales with how heavy it is vs. what it hits
               const push = Math.min(a.m / b.m, 3);
+              if (rel > 480) spark(a.x + nx * a.r, a.y + ny * a.r, rel);
               b.x += nx * overlap;
               b.y += ny * overlap;
               b.vx += nx * 220 * push + a.vx * 0.35;
               b.vy += ny * 220 * push + a.vy * 0.35;
             } else if (b.dragging && !a.dragging) {
               const push = Math.min(b.m / a.m, 3);
+              if (rel > 480) spark(a.x + nx * a.r, a.y + ny * a.r, rel);
               a.x -= nx * overlap;
               a.y -= ny * overlap;
               a.vx -= nx * 220 * push - b.vx * 0.35;
@@ -246,6 +288,7 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
               b.y += ny * overlap * (a.m / mt);
               const rvn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
               if (rvn > 0) {
+                if (rvn > 240) spark(a.x + nx * a.r, a.y + ny * a.r, rvn);
                 // j = (1+e)·rvn / (1/mₐ + 1/m_b), restitution e ≈ 0.85
                 const j = (1.85 * rvn) / (1 / a.m + 1 / b.m);
                 a.vx -= (j / a.m) * nx;
@@ -283,32 +326,90 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
           }
           img.style.transform = `rotate(${Math.round(b.ang / 9) * 9}deg)`;
         }
+        // Trails bow in the spin direction (a thrown, spinning shape leaves
+        // curved wake lines); fast spin alone draws short arcs hugging the
+        // silhouette — the comic-book cue for rotation.
         const lines = lineEls.current[i];
-        if (speed > 130 && lines) {
-          const ux = b.vx / speed;
-          const uy = b.vy / speed;
-          const px = -uy;
-          const py = ux;
-          const len = Math.min(26 + speed * 0.09, 110);
-          const op = Math.min((speed - 130) / 700, 0.42);
-          for (let k = 0; k < 3; k++) {
-            const line = lines[k];
-            if (!line) continue;
-            const off = (k - 1) * b.r * 0.5;
-            const j = () => (Math.random() - 0.5) * 3;
-            const sx = b.x - ux * (b.r + 6) + px * off + j();
-            const sy = b.y - uy * (b.r + 6) + py * off + j();
-            const L = len * (1 - Math.abs(k - 1) * 0.3);
-            const mx = sx - ux * L * 0.5 + j();
-            const my = sy - uy * L * 0.5 + j();
-            const ex = sx - ux * L + j();
-            const ey = sy - uy * L + j();
-            line.setAttribute("points", `${sx},${sy} ${mx},${my} ${ex},${ey}`);
-            line.setAttribute("stroke-opacity", String(op));
+        const spinMag = Math.abs(b.angV);
+        if (lines) {
+          if (speed > 130) {
+            const ux = b.vx / speed;
+            const uy = b.vy / speed;
+            const px = -uy;
+            const py = ux;
+            const len = Math.min(26 + speed * 0.09, 110);
+            const op = Math.min((speed - 130) / 700, 0.42);
+            const bow = Math.max(-9, Math.min(9, b.angV * 0.012));
+            for (let k = 0; k < 3; k++) {
+              const line = lines[k];
+              if (!line) continue;
+              const off = (k - 1) * b.r * 0.5;
+              const j = () => (Math.random() - 0.5) * 3;
+              const sx = b.x - ux * (b.r + 6) + px * off + j();
+              const sy = b.y - uy * (b.r + 6) + py * off + j();
+              const L = len * (1 - Math.abs(k - 1) * 0.3);
+              const ex = sx - ux * L + j();
+              const ey = sy - uy * L + j();
+              const mx = (sx + ex) / 2 + px * bow + j();
+              const my = (sy + ey) / 2 + py * bow + j();
+              line.setAttribute("d", `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`);
+              line.setAttribute("stroke-opacity", String(op));
+            }
+          } else {
+            for (let k = 0; k < 3; k++)
+              lines[k]?.setAttribute("stroke-opacity", "0");
           }
-        } else if (lines) {
-          for (const line of lines) line?.setAttribute("stroke-opacity", "0");
+          if (spinMag > 160) {
+            const arcOp = Math.min((spinMag - 160) / 900, 0.38);
+            const sweepFlag = b.angV > 0 ? 1 : 0;
+            const sweep =
+              (b.angV > 0 ? 1 : -1) * (0.8 + Math.min(spinMag / 1440, 0.5));
+            for (let k = 3; k < 5; k++) {
+              const el = lines[k];
+              if (!el) continue;
+              const a0 = (k === 3 ? -1.1 : 2.04) + (Math.random() - 0.5) * 0.12;
+              const a1 = a0 + sweep;
+              const R = b.r * 1.12 + (Math.random() - 0.5) * 2;
+              const x0 = b.x + Math.cos(a0) * R;
+              const y0 = b.y + Math.sin(a0) * R;
+              const x1 = b.x + Math.cos(a1) * R;
+              const y1 = b.y + Math.sin(a1) * R;
+              el.setAttribute(
+                "d",
+                `M ${x0} ${y0} A ${R} ${R} 0 0 ${sweepFlag} ${x1} ${y1}`,
+              );
+              el.setAttribute("stroke-opacity", String(arcOp));
+            }
+          } else {
+            for (let k = 3; k < 5; k++)
+              lines[k]?.setAttribute("stroke-opacity", "0");
+          }
         }
+      }
+
+      // impact sparks: radiating strokes that grow and fade in four
+      // stop-motion frames
+      for (let k = 0; k < sparkMeta.current.length; k++) {
+        const m = sparkMeta.current[k];
+        const el = sparkEls.current[k];
+        if (!el || m.born < 0) continue;
+        const p = (now - m.born) / 260;
+        if (p >= 1) {
+          m.born = -1;
+          el.setAttribute("stroke-opacity", "0");
+          continue;
+        }
+        const pq = Math.floor(p * 4) / 4;
+        const r0 = 2 + pq * 9;
+        const len = (6 + m.str * 16) * (1 - pq * 0.5);
+        let d = "";
+        for (const a of m.angs) {
+          d += `M ${m.x + Math.cos(a) * r0} ${m.y + Math.sin(a) * r0} L ${
+            m.x + Math.cos(a) * (r0 + len)
+          } ${m.y + Math.sin(a) * (r0 + len)} `;
+        }
+        el.setAttribute("d", d);
+        el.setAttribute("stroke-opacity", String(m.str * (1 - pq)));
       }
 
       raf = requestAnimationFrame(tick);
@@ -399,20 +500,33 @@ export function ShapeField({ posts }: { posts: PostMeta[] }) {
       <svg aria-hidden className="absolute inset-0 h-full w-full">
         {SHAPES.map((d, i) => (
           <g key={d.kind}>
-            {[0, 1, 2].map((k) => (
-              <polyline
+            {[0, 1, 2, 3, 4].map((k) => (
+              <path
                 key={k}
                 ref={(el) => {
                   lineEls.current[i][k] = el;
                 }}
                 fill="none"
                 stroke="#1e2420"
-                strokeWidth="1.4"
+                strokeWidth={k < 3 ? 1.4 : 1.25}
                 strokeLinecap="round"
                 strokeOpacity="0"
               />
             ))}
           </g>
+        ))}
+        {Array.from({ length: 8 }, (_, k) => (
+          <path
+            key={`spark-${k}`}
+            ref={(el) => {
+              sparkEls.current[k] = el;
+            }}
+            fill="none"
+            stroke="#1e2420"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            strokeOpacity="0"
+          />
         ))}
       </svg>
 
