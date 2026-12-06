@@ -102,16 +102,17 @@ async function ghGetSha(cfg: AdminConfig, path: string): Promise<string | null> 
   return j.sha ?? null;
 }
 
-/** PUT via XHR so big uploads can report real byte progress (fetch can't). */
-function xhrPut(
+/** Request via XHR so big uploads can report real byte progress (fetch can't). */
+function xhrReq(
+  method: string,
   url: string,
   headers: Record<string, string>,
   body: string,
   onProgress?: (fraction: number) => void,
-): Promise<{ ok: boolean; status: number }> {
+): Promise<{ ok: boolean; status: number; text: string }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
+    xhr.open(method, url);
     for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     if (onProgress) {
       xhr.upload.onprogress = (e) => {
@@ -119,10 +120,24 @@ function xhrPut(
       };
     }
     xhr.onload = () =>
-      resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status });
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        text: xhr.responseText ?? "",
+      });
     xhr.onerror = () => reject(new Error("Network error during upload"));
     xhr.send(body);
   });
+}
+
+function ghErr(step: string, r: { status: number; text: string }): Error {
+  let detail = "";
+  try {
+    detail = JSON.parse(r.text).message ?? "";
+  } catch {
+    detail = r.text.slice(0, 120);
+  }
+  return new Error(`${step} failed (${r.status})${detail ? `: ${detail}` : ""}`);
 }
 
 async function ghPut(
@@ -133,7 +148,8 @@ async function ghPut(
   onProgress?: (fraction: number) => void,
 ) {
   const sha = await ghGetSha(cfg, path);
-  const r = await xhrPut(
+  const r = await xhrReq(
+    "PUT",
     ghUrl(cfg, path),
     { ...(ghHeaders(cfg) as Record<string, string>), "Content-Type": "application/json" },
     JSON.stringify({
@@ -144,7 +160,72 @@ async function ghPut(
     }),
     onProgress,
   );
-  if (!r.ok) throw new Error(`GitHub write failed (${r.status})`);
+  if (!r.ok) throw ghErr("GitHub write", r);
+}
+
+/**
+ * Large files (videos) through the contents API are unreliable — it caps
+ * around 50MB and rejects big payloads. The git-data flow is built for
+ * this: upload a blob (the big transfer, with progress), then graft it
+ * into a tree, commit, and advance the branch.
+ */
+async function ghPutLarge(
+  cfg: AdminConfig,
+  path: string,
+  base64: string,
+  message: string,
+  onProgress?: (fraction: number) => void,
+) {
+  const api = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}`;
+  const h = {
+    ...(ghHeaders(cfg) as Record<string, string>),
+    "Content-Type": "application/json",
+  };
+
+  const blobR = await xhrReq(
+    "POST",
+    `${api}/git/blobs`,
+    h,
+    JSON.stringify({ content: base64, encoding: "base64" }),
+    onProgress,
+  );
+  if (!blobR.ok) throw ghErr("GitHub blob upload", blobR);
+  const blobSha = JSON.parse(blobR.text).sha as string;
+
+  const refR = await fetch(`${api}/git/ref/heads/${cfg.branch}`, { headers: h });
+  if (!refR.ok) throw new Error(`GitHub ref read failed (${refR.status})`);
+  const headSha = (await refR.json()).object.sha as string;
+
+  const headCommitR = await fetch(`${api}/git/commits/${headSha}`, { headers: h });
+  if (!headCommitR.ok)
+    throw new Error(`GitHub commit read failed (${headCommitR.status})`);
+  const baseTree = (await headCommitR.json()).tree.sha as string;
+
+  const treeR = await fetch(`${api}/git/trees`, {
+    method: "POST",
+    headers: h,
+    body: JSON.stringify({
+      base_tree: baseTree,
+      tree: [{ path, mode: "100644", type: "blob", sha: blobSha }],
+    }),
+  });
+  if (!treeR.ok) throw new Error(`GitHub tree failed (${treeR.status})`);
+  const treeSha = (await treeR.json()).sha as string;
+
+  const commitR = await fetch(`${api}/git/commits`, {
+    method: "POST",
+    headers: h,
+    body: JSON.stringify({ message, tree: treeSha, parents: [headSha] }),
+  });
+  if (!commitR.ok) throw new Error(`GitHub commit failed (${commitR.status})`);
+  const newSha = (await commitR.json()).sha as string;
+
+  const updR = await fetch(`${api}/git/refs/heads/${cfg.branch}`, {
+    method: "PATCH",
+    headers: h,
+    body: JSON.stringify({ sha: newSha }),
+  });
+  if (!updR.ok) throw new Error(`GitHub ref update failed (${updR.status})`);
 }
 
 // --- public API -------------------------------------------------------------
@@ -193,7 +274,8 @@ export async function writeBase64(
   onProgress?: (fraction: number) => void,
 ): Promise<void> {
   if (await isDev()) {
-    const r = await xhrPut(
+    const r = await xhrReq(
+      "PUT",
       "/api/admin/save",
       { "Content-Type": "application/json" },
       JSON.stringify({ path, base64 }),
@@ -204,7 +286,13 @@ export async function writeBase64(
   }
   const cfg = loadConfig();
   assertConfigured(cfg);
-  await ghPut(cfg, path, base64, message, onProgress);
+  // small files go through the simple contents API; big ones (videos)
+  // need the git-data flow
+  if (base64.length > 4_000_000) {
+    await ghPutLarge(cfg, path, base64, message, onProgress);
+  } else {
+    await ghPut(cfg, path, base64, message, onProgress);
+  }
 }
 
 /**

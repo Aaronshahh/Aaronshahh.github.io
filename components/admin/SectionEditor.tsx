@@ -450,7 +450,11 @@ function MediaField({
                 try {
                   setProgress(0);
                   onChange(await uploadMedia(f, setProgress));
-                  flash("Uploaded — now hit save to keep it.");
+                  flash(
+                    /\.(mov|m4v)$/i.test(f.name)
+                      ? "Uploaded — now hit save. Note: .mov may not play in every browser; an .mp4 export is safer."
+                      : "Uploaded — now hit save to keep it.",
+                  );
                 } catch (err) {
                   flash(String(err));
                 } finally {

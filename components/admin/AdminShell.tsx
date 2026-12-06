@@ -125,7 +125,7 @@ export function AdminShell() {
 
   const flash = useCallback((m: string) => {
     setMsg(m);
-    setTimeout(() => setMsg(""), 5000);
+    setTimeout(() => setMsg(""), 8000);
   }, []);
 
   if (!unlocked) {
