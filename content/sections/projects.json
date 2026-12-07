@@ -13,6 +13,13 @@
       "stack": "Python, TypeScript, HTML/CSS, Chromium, Playwright, LLMs, Plotly",
       "link": "",
       "media": "/uploads/taskforce-ai-demo.mp4"
+    },
+    {
+      "name": "AR Bubbles",
+      "oneLiner": "Real-time bubble-popping game played through the webcam — pinch or point to pop bubbles, open palm to push them around. Runs locally at ~24 FPS with smooth physics and gesture handling.",
+      "stack": "Python, MediaPipe, OpenCV, pymunk, NumPy",
+      "link": "https://github.com/Aaronshahh/CV_bubbles",
+      "media": "/uploads/ar-bubbles-demo.mp4"
     }
   ]
 }
