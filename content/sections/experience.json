@@ -10,19 +10,19 @@
       "org": "Shopify",
       "title": "Software Engineer Intern",
       "dates": "Toronto, ON | 2026 May - 2026 Aug.",
-      "blurb": "• Increased automated POS flow execution speed by 35× and reduced LLM token costs by 95% by building a rust compiler that translated a React Native/TypeScript codebase into a graph-based execution schema\n\n• Reduced cart operational flow time from 220.8s to 82.3s (63%) by building a simulated A/B testing environment that optimized smart grid configurations across retail industry workflows\n\n• Reduced staff picker display latency by 400ms and cut cold-start staff intro latency by 95% by introducing a warm caching and paginated search architecture that prefetches GraphQL-backed staff data during animation frames."
+      "blurb": "• Increased automated POS flow execution speed by 35× and reduced LLM token costs by 95% by building a rust compiler that translated a React Native/TypeScript codebase into a graph-based execution schema\n• Reduced cart operational flow time from 220.8s to 82.3s (63%) by building a simulated A/B testing environment that optimized smart grid configurations across retail industry workflows\n• Reduced staff picker display latency by 400ms and cut cold-start staff intro latency by 95% by introducing a warm caching and paginated search architecture that prefetches GraphQL-backed staff data during animation frames."
     },
     {
       "title": "AI Research Intern",
       "org": "Ivado Labs/McGill",
       "dates": "Montreal, QC | 2025 Sept. - 2026 May",
-      "blurb": "• Co-first authored CoNLL 2026 research on NLP, measured by sustained KNN representational stability, by engineering a Word2Vec curriculum pipeline under Mila postdoc Eva Portelance.\n\n• Improved downstream model performance on domain-specific tasks, measured by a 52% prediction error reduction and a 0.926 Spearman correlation, by applying linear ridge regression to timestamp-debiased embeddings."
+      "blurb": "• Co-first authored CoNLL 2026 research on NLP, measured by sustained KNN representational stability, by engineering a Word2Vec curriculum pipeline under Mila postdoc Eva Portelance.\n• Improved downstream model performance on domain-specific tasks, measured by a 52% prediction error reduction and a 0.926 Spearman correlation, by applying linear ridge regression to timestamp-debiased embeddings."
     },
     {
       "title": "Full-Stack Engineer Intern",
       "org": "Kaytech Software",
       "dates": "Waterloo, ON | 2025 May - 2025 Aug.",
-      "blurb": "• Built a natural language-to-JSON compiler powering a workflow builder, enabling 20+ non-technical users to automate internal tools (batch email, AI, ETL)\n\n• Built backend API + MySQL database with dynamic configuration and real-time user sync, cutting setup time by 80% and enabling 10+ users to load live company data, configure flows in real time, and persist reusable executions\n\n• Designed a computer vision document ingestion pipeline (Azure OCR + GPT-4) to extract structured data from contracts, accelerating legal document processing by 60%"
+      "blurb": "• Built a natural language-to-JSON compiler powering a workflow builder, enabling 20+ non-technical users to automate internal tools (batch email, AI, ETL)\n• Built backend API + MySQL database with dynamic configuration and real-time user sync, cutting setup time by 80% and enabling 10+ users to load live company data, configure flows in real time, and persist reusable executions\n• Designed a computer vision document ingestion pipeline (Azure OCR + GPT-4) to extract structured data from contracts, accelerating legal document processing by 60%"
     }
   ]
 }
