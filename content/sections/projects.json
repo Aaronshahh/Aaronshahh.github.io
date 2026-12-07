@@ -20,6 +20,20 @@
       "stack": "Python, MediaPipe, OpenCV, pymunk, NumPy",
       "link": "https://github.com/Aaronshahh/CV_bubbles",
       "media": "/uploads/ar-bubbles-demo.mp4"
+    },
+    {
+      "name": "YouTube FactChecker",
+      "oneLiner": "Open-source Chrome extension that fact-checks claims in YouTube videos on US politics, history, and medicine — semantic claim analysis with a BART NLI model, verified against Census/BLS statistics, news articles, and medical journals.",
+      "stack": "JavaScript, Python, BART (NLI), NewsAPI · GNews, Chrome Extension",
+      "link": "https://github.com/Aaronshahh/ytfactchecker",
+      "media": "/uploads/yt-factchecker-demo.mp4"
+    },
+    {
+      "name": "git2tweet",
+      "oneLiner": "VS Code extension that pushes to GitHub and posts to Twitter/X in one step, without leaving the editor — built to help devs share projects and progress in real time.",
+      "stack": "TypeScript, VS Code API, GitHub + X APIs",
+      "link": "https://marketplace.visualstudio.com/items?itemName=Aaronshahh.xgrin",
+      "media": "/uploads/git2tweet-demo.mp4"
     }
   ]
 }
