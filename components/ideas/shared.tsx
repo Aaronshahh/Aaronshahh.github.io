@@ -306,7 +306,7 @@ export function HeroCore({
     <main className={className}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/portrait-sketch.png"
+        src="/portrait-sketch.webp"
         alt="Pencil sketch of Aaron Shah speaking into a podium microphone"
         className={imgClassName}
       />

@@ -296,25 +296,68 @@ export async function writeBase64(
 }
 
 /**
+ * Phone photos are enormous (a 12MP shot is ~3MB and 4000px wide) but the
+ * site never renders anything wider than ~1600 CSS px. Downscaling at upload
+ * keeps the repo small and the pages fast. JPEG/WebP re-encode as JPEG;
+ * PNG stays PNG so transparency survives; anything else (SVG, GIF, video)
+ * passes through untouched. If re-encoding doesn't actually shrink the
+ * file, the original is kept.
+ */
+const MAX_EDGE = 1800;
+
+async function compressImage(f: File): Promise<File> {
+  const isPng = f.type === "image/png";
+  if (!isPng && f.type !== "image/jpeg" && f.type !== "image/webp") return f;
+  try {
+    const bmp = await createImageBitmap(f);
+    const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && f.size < 400 * 1024) {
+      bmp.close();
+      return f; // already small enough
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return f;
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, isPng ? "image/png" : "image/jpeg", 0.85),
+    );
+    if (!blob || blob.size >= f.size) return f;
+    return new File(
+      [blob],
+      isPng ? f.name : f.name.replace(/\.[^.]+$/, "") + ".jpg",
+      { type: blob.type },
+    );
+  } catch {
+    return f; // undecodable in this browser — upload the original
+  }
+}
+
+/**
  * iPhone photos arrive as HEIC, which most browsers can't display. Convert
- * them to JPEG in the browser before uploading; everything else passes
- * through untouched. (The converter is ~1MB of wasm, loaded on demand.)
+ * them to JPEG in the browser before uploading (the converter is ~1MB of
+ * wasm, loaded on demand), then downscale/compress like any other photo.
  */
 export async function normalizeMediaFile(f: File): Promise<File> {
   const isHeic =
     /\.(heic|heif)$/i.test(f.name) ||
     f.type === "image/heic" ||
     f.type === "image/heif";
-  if (!isHeic) return f;
-  const { default: heic2any } = await import("heic2any");
-  const out = (await heic2any({
-    blob: f,
-    toType: "image/jpeg",
-    quality: 0.9,
-  })) as Blob;
-  return new File([out], f.name.replace(/\.(heic|heif)$/i, ".jpg"), {
-    type: "image/jpeg",
-  });
+  if (isHeic) {
+    const { default: heic2any } = await import("heic2any");
+    const out = (await heic2any({
+      blob: f,
+      toType: "image/jpeg",
+      quality: 0.9,
+    })) as Blob;
+    f = new File([out], f.name.replace(/\.(heic|heif)$/i, ".jpg"), {
+      type: "image/jpeg",
+    });
+  }
+  return compressImage(f);
 }
 
 export async function deleteFile(path: string, message: string): Promise<void> {

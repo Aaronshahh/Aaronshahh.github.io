@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { PostMeta } from "@/lib/posts";
 import { EXPAND_SPRING, QUOTE_LINES } from "@/components/ideas/shared";
+import { MediaPreloader } from "@/components/MediaPreloader";
 import { ShapeField } from "@/components/ShapeField";
 
 /**
@@ -31,8 +32,9 @@ export function HomeShell({ posts }: { posts: PostMeta[] }) {
         <main className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-6 py-4 lg:grid-cols-[20fr_19fr] lg:gap-10">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/portrait-sketch.png"
+            src="/portrait-sketch.webp"
             alt="Pencil sketch of Aaron Shah speaking into a podium microphone"
+            fetchPriority="high"
             className="mx-auto h-auto w-full max-w-[440px] lg:max-h-[68vh] lg:w-auto lg:max-w-none"
           />
 
@@ -109,6 +111,7 @@ export function HomeShell({ posts }: { posts: PostMeta[] }) {
       </div>
 
       <ShapeField posts={posts} />
+      <MediaPreloader posts={posts} />
     </MotionConfig>
   );
 }
